@@ -1,0 +1,12 @@
+export type EquipmentSlotId =
+  | 'helm'
+  | 'amulet'
+  | 'weapon'
+  | 'chest'
+  | 'offhand'
+  | 'ringLeft'
+  | 'belt'
+  | 'ringRight'
+  | 'gloves'
+  | 'legs'
+  | 'boots'

@@ -1,7 +1,7 @@
 import { Sparkles, Sword, Target, User } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
-const CLASS_ICONS: Readonly<Record<string, LucideIcon | undefined>> = {
+export const CLASS_ICONS: Readonly<Record<string, LucideIcon | undefined>> = {
   Sword,
   Sparkles,
   Target,

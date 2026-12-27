@@ -92,6 +92,8 @@ export class GameEngine {
 
   getSnapshot(): UiSnapshot {
     return {
+      heroName: this.state.heroName,
+      classId: this.state.classId,
       elapsedSeconds: this.state.elapsedSeconds,
       kills: this.state.kills,
       enemyHp: this.state.enemyHp.toString(),

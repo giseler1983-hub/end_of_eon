@@ -21,7 +21,13 @@ import type { UiSnapshot } from '@/engine/types/snapshot'
 
 const AUTOSAVE_INTERVAL_MS = 30_000
 
-export type GameScreen = 'title' | 'game'
+export type GameScreen = 'title' | 'heroSelect' | 'game'
+
+export type CharacterPanelTab = 'info' | 'activeSkills' | 'passiveSkills'
+
+export type WorldPanelTab = 'location' | 'actMap' | 'actList'
+
+export type InventoryCategory = 'items' | 'skillRunes' | 'effectRunes' | 'upgrades'
 
 let worker: Worker | null = null
 let initialized = false
@@ -209,6 +215,8 @@ export interface GameStore {
   continueGame: () => void
   loadSlot: (slotId: string) => void
   deleteSlot: (slotId: string) => void
+  exitToHeroSelect: () => void
+  returnToTitle: () => void
   start: () => void
   pause: () => void
   reset: () => void
@@ -285,6 +293,15 @@ export const useGameStore = create<GameStore>(() => ({
       slots: sortSlotsByLastPlayed(index.slots),
       activeSlotId: index.activeSlotId,
     })
+  },
+  exitToHeroSelect: () => {
+    const activeWorker = getWorker()
+    activeWorker.postMessage({ type: 'save' } satisfies EngineCommand)
+    activeWorker.postMessage({ type: 'pause' } satisfies EngineCommand)
+    useGameStore.setState({ screen: 'heroSelect' })
+  },
+  returnToTitle: () => {
+    useGameStore.setState({ screen: 'title' })
   },
   start: () => {
     getWorker().postMessage({ type: 'start' } satisfies EngineCommand)

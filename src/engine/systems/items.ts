@@ -1,11 +1,10 @@
+import type { EquipmentSlotId } from '../types/equipment'
 import type { StatModifierTemplate } from './stats'
-
-export type ItemSlot = 'weapon' | 'offhand' | 'helm' | 'chest' | 'boots' | 'ring' | 'amulet'
 
 export interface ItemTemplate {
   readonly id: string
   readonly name: string
-  readonly slot: ItemSlot
+  readonly slot: EquipmentSlotId
   readonly affixes: readonly StatModifierTemplate[]
 }
 

@@ -1,3 +1,5 @@
+import type { HeroClassId } from '../data/classes'
+
 export interface PlayerSnapshot {
   level: number
   exp: string
@@ -5,6 +7,8 @@ export interface PlayerSnapshot {
 }
 
 export interface UiSnapshot {
+  heroName: string
+  classId: HeroClassId
   elapsedSeconds: number
   kills: number
   enemyHp: string
