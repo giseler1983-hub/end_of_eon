@@ -1,3 +1,4 @@
+import { DEFAULT_CLASS_ID } from '../data/classes'
 import { STARTER_ENEMY } from '../data/enemies'
 import { tickCombat } from '../systems/combat'
 import type { EngineDomainEvent } from '../types/events'
@@ -11,9 +12,11 @@ import { simulateOfflineProgress } from './offline'
 import {
   createInitialState,
   createSaveFile,
+  DEFAULT_HERO_NAME,
   deserializeState,
   migrateSave,
 } from './saveManager'
+import type { NewHeroInput } from './saveManager'
 
 export const DEFAULT_TICK_MS = 100
 
@@ -32,7 +35,7 @@ export class GameEngine {
 
   constructor(options: GameEngineOptions = {}) {
     this.options = options
-    this.state = createInitialState()
+    this.state = createInitialState({ heroName: DEFAULT_HERO_NAME, classId: DEFAULT_CLASS_ID })
     this.loop = new GameLoop({
       tickMs: options.tickMs ?? DEFAULT_TICK_MS,
       onTick: (deltaSeconds) => {
@@ -64,7 +67,14 @@ export class GameEngine {
   reset(): void {
     this.loop.stop()
     this.status = 'paused'
-    this.state = createInitialState()
+    this.state = createInitialState({ heroName: DEFAULT_HERO_NAME, classId: DEFAULT_CLASS_ID })
+  }
+
+  newGame(hero: NewHeroInput): void {
+    this.loop.stop()
+    this.state = createInitialState(hero)
+    this.status = 'running'
+    this.loop.start()
   }
 
   save(): SaveFile {

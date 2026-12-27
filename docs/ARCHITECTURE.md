@@ -1,0 +1,51 @@
+# ARCHITECTURE.md — EndofEon
+
+Краткое резюме текущей архитектуры. Обновлять после утверждения каждой крупной новой системы.
+
+## Слои
+
+- `src/engine/` — headless-ядро. Запрещены импорты `react` / `zustand` / `lucide-react` и доступ к `window` / `document`.
+  - `core/` — `GameLoop` (фиксированный шаг, по умолчанию 100 мс), `EventBus` (доменные события), `SaveManager` (`saveVersion` + миграции, `Decimal` ↔ строка, валидация `isSaveFile`, чистый API слотов: ключи хранилища, `createSlotIndex` / `createSlotMeta` / `parseSlotIndex` / `upsertSlotMeta` / `removeSlotFromIndex` / `findLastActiveSlot` / `sortSlotsByLastPlayed`), `simulateOfflineProgress` (пакетная симуляция с эффективностью и капом из баланса), `GameEngine` (композиция состояния, цикла, сейвов; `newGame(hero)` создаёт состояние с классом и стартует цикл).
+  - `math/` — обёртки над `break_eternity.js` (`Decimal`), формулы урона игрока (`playerDamage(level, flatDamageBonus)`), кривой опыта, HP/дропов врагов.
+  - `systems/` — `combat` (тик-бой: урон с учётом flat-бонуса урона класса, смерть врага, дропы, левелапы), `stats` (конвейер `Base → Flat → Increased% → More → Overrides`), `items` / `passives` / `crafting` / `prestige` (типизированные контракты и пустые базы данных).
+  - `data/` — `balance.ts` (все коэффициенты баланса), `enemies.ts` (шаблоны врагов), `classes.ts` (реестр `HeroClassDefinition`: `HeroClassId = string` без union, стартовые статы, акцентный цвет hex, имя иконки; `getHeroClass` с fallback на дефолтный класс).
+  - `types/` — `GameState` (включая `heroName` / `classId`), `UiSnapshot`, `SaveFile`, `SaveSlotMeta` / `SaveSlotIndex`, протокол `WorkerCommand`/`WorkerEvent` (команда `newGame`), доменные события движка.
+- `src/worker/game.worker.ts` — точка входа Web Worker: создаёт `GameEngine`, обрабатывает команды из стора, отправляет `UiSnapshot` не чаще ~6 раз в секунду (интервал 150 мс). После `newGame` сразу шлёт событие `saved`, чтобы стор персистил новый слот.
+- `src/store/gameStore.ts` — Zustand-стор: хранит `UiSnapshot`, `status`, `screen: 'title' | 'game'`, список слотов `SaveSlotMeta[]` и `activeSlotId`; отправляет команды в воркер; выполняет весь I/O с `localStorage` (индекс слотов, блобы сейвов, миграция legacy-сейва, автосейв).
+- `src/ui/` — React-компоненты (`App`, `TitleScreen`, `NewHeroModal`, `HeroSelectModal`, `ControlBar`, `StatsPanel`, `heroIcons`): только визуализация и вызов экшенов стора через атомарные селекторы. UI не знает ключей хранилища и структуры индекса.
+
+## Экраны и герои
+
+- `App` рендерит `TitleScreen` при `screen === 'title'` и игровую оболочку при `'game'`.
+- Заставка: название END OF EON + три кнопки — «Новая игра» (модалка создания героя: имя + сетка карточек классов из реестра `classes.ts`), «Продолжить» (активна при наличии слотов, грузит последнего активного), «Выбрать героя» (список слотов: имя, класс, уровень, время в игре; «Играть» / «Удалить» с двухшаговым подтверждением).
+- Движок стартует только через `newGame` или загрузку слота (`load` + `start`); `init()` стора лишь читает индекс слотов и ставит title-экран.
+- Иконки классов резолвит UI (`heroIcons.ts`) по строковому имени с fallback; акцентный цвет применяется inline-стилем (динамические tailwind-классы небезопасны).
+
+## Поток данных
+
+```
+UI (actions) → Zustand → postMessage(EngineCommand) → Worker/GameEngine
+→ tick(dt) → UiSnapshot (throttle 150 мс) → postMessage(EngineEvent)
+→ Zustand.setState → рендер через селекторы
+```
+
+Ветка создания героя: `NewHeroModal → startNewGame → postMessage(newGame) → engine.newGame → saved → store персистит блоб + мету слота`.
+
+## Сейвы, слоты и оффлайн-прогресс
+
+- Хранилище (`localStorage`): `endofeon:slots` — индекс `SaveSlotIndex { saveVersion, activeSlotId, slots: SaveSlotMeta[] }`; `endofeon:slot:<slotId>` — `SaveFile` каждого героя.
+- `SaveSlotMeta` содержит `slotId`, `heroName`, `classId`, `level`, `createdAtEpochMs`, `lastPlayedEpochMs`, `playtimeSeconds`; обновляется при каждом `saved` (уровень/время берутся из сериализованного сейва).
+- `SaveFile { saveVersion, savedAtEpochMs, state }`; все `Decimal` сериализуются в строки.
+- `migrateSave` прогоняет сейв по цепочке миграций до текущей версии (`CURRENT_SAVE_VERSION = 2`; миграция 1→2 добавляет `heroName`/`classId` дефолтного героя).
+- Legacy-сейв `endofeon:save` мигрируется в слот при первом `init()` стора, старый ключ удаляется.
+- Битый/отсутствующий блоб слота вычищается из индекса при попытке загрузки.
+- Автосейв: при `visibilitychange → hidden` и раз в 30 секунд при `status === 'running'`.
+- При загрузке сейва считается дельта времени с `savedAtEpochMs` и прогоняется через `simulateOfflineProgress`.
+
+## Ключевые инварианты
+
+1. Игровая логика работает только через `deltaSeconds`; UI не участвует в тиках.
+2. Финальные статы не меняются напрямую — только конвейером агрегации из `systems/stats.ts` (кэш по `isDirty` добавляется при подключении реальных источников модификаторов). Стартовые бонусы классов пока применяются в бою как flat-бонус урона из реестра.
+3. Все константы баланса — в `src/engine/data/balance.ts`; базовые значения шаблонов (враги, классы) — в соответствующих файлах `src/engine/data/`.
+4. Каждый файл компилируется в строгом режиме TypeScript без `any` и `as unknown as`.
+5. Список героев и метаданные слотов управляются только на уровне `saveManager` / `gameStore`; UI не знает ключей хранилища и не хардкодит списки персонажей.

@@ -9,6 +9,7 @@ export type EngineCommand =
   | { readonly type: 'reset' }
   | { readonly type: 'save' }
   | { readonly type: 'load'; readonly save: SaveFile }
+  | { readonly type: 'newGame'; readonly heroName: string; readonly classId: string }
 
 export type EngineEvent =
   | { readonly type: 'status'; readonly status: EngineStatus }

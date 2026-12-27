@@ -42,6 +42,10 @@ self.onmessage = (event: MessageEvent<EngineCommand>) => {
     case 'load':
       engine.load(command.save)
       break
+    case 'newGame':
+      engine.newGame({ heroName: command.heroName, classId: command.classId })
+      postEvent({ type: 'saved', save: engine.save() })
+      break
   }
   postEvent({ type: 'status', status: engine.getStatus() })
   pushSnapshot(true)

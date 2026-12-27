@@ -2,9 +2,10 @@ import { BALANCE } from '../data/balance'
 import type { EnemyTemplate } from '../data/enemies'
 import { Decimal } from './decimal'
 
-export function playerDamage(level: number): Decimal {
+export function playerDamage(level: number, flatDamageBonus: Decimal = new Decimal(0)): Decimal {
   return new Decimal(BALANCE.player.baseDamage)
     .mul(new Decimal(BALANCE.player.damageGrowthPerLevel).pow(level - 1))
+    .add(flatDamageBonus)
 }
 
 export function expToNextLevel(level: number): Decimal {

@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/balance'
+import { getHeroClass } from '../data/classes'
 import { STARTER_ENEMY } from '../data/enemies'
 import { Decimal } from '../math/decimal'
 import {
@@ -23,7 +24,8 @@ export function tickCombat(state: GameState, deltaSeconds: number): CombatTickRe
   let expGained = new Decimal(0)
   let levelsGained = 0
 
-  const damage = playerDamage(state.player.level)
+  const classFlatDamage = getHeroClass(state.classId).startingStats['damage'] ?? 0
+  const damage = playerDamage(state.player.level, new Decimal(classFlatDamage))
     .mul(new Decimal(deltaSeconds))
     .div(BALANCE.player.attackIntervalSeconds)
   state.enemyHp = state.enemyHp.sub(damage)

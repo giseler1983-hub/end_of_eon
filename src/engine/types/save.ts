@@ -1,3 +1,5 @@
+import type { HeroClassId } from '../data/classes'
+
 export interface SerializedPlayerState {
   level: number
   exp: string
@@ -5,6 +7,8 @@ export interface SerializedPlayerState {
 }
 
 export interface SerializedGameState {
+  heroName: string
+  classId: HeroClassId
   elapsedSeconds: number
   kills: number
   enemyHp: string
@@ -15,4 +19,20 @@ export interface SaveFile {
   saveVersion: number
   savedAtEpochMs: number
   state: SerializedGameState
+}
+
+export interface SaveSlotMeta {
+  slotId: string
+  heroName: string
+  classId: HeroClassId
+  level: number
+  createdAtEpochMs: number
+  lastPlayedEpochMs: number
+  playtimeSeconds: number
+}
+
+export interface SaveSlotIndex {
+  saveVersion: number
+  activeSlotId: string | null
+  slots: SaveSlotMeta[]
 }
