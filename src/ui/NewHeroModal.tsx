@@ -1,14 +1,30 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { getHeroClassList } from '@/engine/data/classes'
+import type { PrimaryStatId } from '@/engine/systems/stats/types'
 import { useGameStore } from '@/store/gameStore'
 import { resolveClassIcon } from './heroIcons'
 
-const STAT_LABELS: Readonly<Record<string, string | undefined>> = {
-  damage: 'Урон',
-  maxHp: 'Здоровье',
-  attackSpeed: 'Скорость атаки',
-  critChance: 'Шанс крита',
+const PRIMARY_STAT_ORDER: readonly PrimaryStatId[] = [
+  'strength',
+  'intelligence',
+  'endurance',
+  'dexterity',
+  'vitality',
+  'recovery',
+]
+
+const PRIMARY_STAT_LABELS: Readonly<Record<PrimaryStatId, string>> = {
+  strength: 'Сила',
+  intelligence: 'Интеллект',
+  endurance: 'Выносливость',
+  dexterity: 'Ловкость',
+  vitality: 'Живучесть',
+  recovery: 'Восстановление',
+}
+
+const STAT_MODIFIER_LABELS: Readonly<Record<string, string>> = {
+  critChance: 'Шанс крит. удара',
 }
 
 interface NewHeroModalProps {
@@ -81,16 +97,23 @@ export function NewHeroModal({ onClose }: NewHeroModalProps) {
                 </div>
                 <p className="text-xs leading-relaxed text-zinc-400">{heroClass.description}</p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                  {Object.entries(heroClass.startingStats).map(([stat, value]) =>
-                    value === undefined ? null : (
-                      <span
-                        key={stat}
-                        className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-400"
-                      >
-                        {STAT_LABELS[stat] ?? stat} +{value}
-                      </span>
-                    ),
-                  )}
+                  {PRIMARY_STAT_ORDER.map((stat) => (
+                    <span
+                      key={stat}
+                      className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-400"
+                    >
+                      {PRIMARY_STAT_LABELS[stat]} +{heroClass.startingAttributes[stat]}
+                    </span>
+                  ))}
+                  {heroClass.startingStatModifiers.map((modifier) => (
+                    <span
+                      key={modifier.stat}
+                      className="rounded border border-amber-500/30 bg-zinc-950 px-2 py-0.5 text-[11px] text-amber-200/80"
+                    >
+                      {STAT_MODIFIER_LABELS[modifier.stat] ?? modifier.stat} +
+                      {modifier.value.toString()}
+                    </span>
+                  ))}
                 </div>
               </button>
             )

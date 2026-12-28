@@ -5,10 +5,19 @@ import type { EngineStatus } from '@/engine/types/protocol'
 import type { UiSnapshot } from '@/engine/types/snapshot'
 import { useGameStore } from '@/store/gameStore'
 import type { CharacterPanelTab } from '@/store/gameStore'
-import { formatDecimal, formatDuration } from '../format'
+import { formatDecimal, formatDuration, formatPercent, formatRate } from '../format'
 import { CLASS_ICONS } from '../heroIcons'
+import {
+  ATTACK_STAT_ROWS,
+  CHARACTER_STATISTICS_ROWS,
+  DEFENSE_STAT_ROWS,
+  PRIMARY_STAT_ROWS,
+} from './characterStats'
+import type { StatRowDef, StatisticRowKey } from './characterStats'
 import { PanelPlaceholder } from './PanelPlaceholder'
 import { StatCard } from './StatCard'
+import { StatsSection } from './StatsSection'
+import type { RenderedStatRow } from './StatsSection'
 import { TabBar } from './TabBar'
 import type { TabDef } from './TabBar'
 
@@ -23,15 +32,74 @@ interface CharacterInfoProps {
   readonly status: EngineStatus
 }
 
+function resolveStatRowValue(row: StatRowDef, snapshot: UiSnapshot): string {
+  switch (row.format) {
+    case 'decimal':
+      return formatDecimal(snapshot.stats.decimal[row.key])
+    case 'percent':
+      return formatPercent(snapshot.stats.percent[row.key])
+    case 'rate':
+      return formatRate(snapshot.stats.rate[row.key])
+    case 'vital':
+      return row.key === 'health'
+        ? `${formatDecimal(snapshot.player.hp)} / ${formatDecimal(snapshot.player.hpMax)}`
+        : `${formatDecimal(snapshot.player.mp)} / ${formatDecimal(snapshot.player.mpMax)}`
+  }
+}
+
+function resolveStatisticValue(key: StatisticRowKey, snapshot: UiSnapshot): string {
+  switch (key) {
+    case 'monstersKilled':
+      return formatDecimal(snapshot.statistics.monstersKilled)
+    case 'highestDamageDealt':
+      return formatDecimal(snapshot.statistics.highestDamageDealt)
+    case 'highestDamageTaken':
+      return formatDecimal(snapshot.statistics.highestDamageTaken)
+    case 'locationsCleared':
+      return String(snapshot.statistics.locationsCleared)
+  }
+}
+
+function toRenderedRows(rows: readonly StatRowDef[], snapshot: UiSnapshot): RenderedStatRow[] {
+  return rows.map((row) => ({ label: row.label, value: resolveStatRowValue(row, snapshot) }))
+}
+
 function CharacterInfo({ snapshot, status }: CharacterInfoProps) {
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <StatCard label="Уровень" value={String(snapshot.player.level)} />
-      <StatCard label="Статус" value={status === 'running' ? 'Работает' : 'Пауза'} />
-      <StatCard label="Опыт" value={formatDecimal(snapshot.player.exp)} />
-      <StatCard label="Золото" value={formatDecimal(snapshot.player.gold)} />
-      <StatCard label="Убийства" value={String(snapshot.kills)} />
-      <StatCard label="Время" value={formatDuration(snapshot.elapsedSeconds)} />
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-3 gap-2">
+        <StatCard label="Статус" value={status === 'running' ? 'Работает' : 'Пауза'} />
+        <StatCard label="Время" value={formatDuration(snapshot.elapsedSeconds)} />
+        <StatCard label="Золото" value={formatDecimal(snapshot.player.gold)} />
+      </div>
+
+      <StatsSection
+        title="Основные характеристики"
+        left={toRenderedRows(PRIMARY_STAT_ROWS.left, snapshot)}
+        right={toRenderedRows(PRIMARY_STAT_ROWS.right, snapshot)}
+      />
+      <StatsSection
+        title="Характеристики атаки"
+        left={toRenderedRows(ATTACK_STAT_ROWS.left, snapshot)}
+        right={toRenderedRows(ATTACK_STAT_ROWS.right, snapshot)}
+        highlight={{
+          label: 'Урон (общий)',
+          value: formatDecimal(snapshot.stats.decimal.totalDamage),
+        }}
+      />
+      <StatsSection
+        title="Характеристики защиты"
+        left={toRenderedRows(DEFENSE_STAT_ROWS.left, snapshot)}
+        right={toRenderedRows(DEFENSE_STAT_ROWS.right, snapshot)}
+      />
+      <StatsSection
+        title="Статистика персонажа"
+        left={CHARACTER_STATISTICS_ROWS.map((row) => ({
+          label: row.label,
+          value: resolveStatisticValue(row.key, snapshot),
+        }))}
+        right={[]}
+      />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import type { EquipmentSlotId } from '../types/equipment'
-import type { StatModifierTemplate } from './stats'
+import type { StatModifierTemplate } from './stats/types'
 
 export interface ItemTemplate {
   readonly id: string

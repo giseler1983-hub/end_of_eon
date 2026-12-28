@@ -24,7 +24,10 @@ function ArenaView() {
     return null
   }
 
-  const enemyMaxHpValue = enemyMaxHp(STARTER_ENEMY, snapshot.kills)
+  const enemyMaxHpValue = enemyMaxHp(
+    STARTER_ENEMY,
+    new Decimal(snapshot.statistics.monstersKilled),
+  )
   const currentHp = new Decimal(snapshot.enemyHp)
   const rawRatio = enemyMaxHpValue.gt(0) ? currentHp.div(enemyMaxHpValue).mul(100).toNumber() : 0
   const hpPercent = Math.max(0, Math.min(100, Number.isFinite(rawRatio) ? rawRatio : 0))
@@ -47,7 +50,9 @@ function ArenaView() {
             {formatDecimal(snapshot.enemyHp)} / {formatDecimal(enemyMaxHpValue.toString())}
           </div>
         </div>
-        <div className="text-xs text-zinc-500">Убийства: {snapshot.kills}</div>
+        <div className="text-xs text-zinc-500">
+          Убийства: {formatDecimal(snapshot.statistics.monstersKilled)}
+        </div>
       </div>
       <ControlBar />
     </div>

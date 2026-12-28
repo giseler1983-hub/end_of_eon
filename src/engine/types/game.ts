@@ -1,10 +1,13 @@
 import type Decimal from 'break_eternity.js'
 import type { HeroClassId } from '../data/classes'
+import type { CharacterStatistics } from '../systems/stats/types'
 
 export interface PlayerState {
   level: number
   exp: Decimal
   gold: Decimal
+  hp: Decimal
+  mp: Decimal
 }
 
 export interface GameState {
@@ -12,7 +15,10 @@ export interface GameState {
   heroName: string
   classId: HeroClassId
   elapsedSeconds: number
-  kills: number
+  statistics: CharacterStatistics
   enemyHp: Decimal
   player: PlayerState
+  playerAttackProgress: number
+  enemyAttackProgress: number
+  respawnSecondsLeft: number
 }

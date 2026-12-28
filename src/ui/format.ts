@@ -16,3 +16,11 @@ export function formatDecimal(value: string): string {
   }
   return numeric.toLocaleString('ru-RU', { maximumFractionDigits: 2 })
 }
+
+export function formatPercent(value: number): string {
+  return `${value.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%`
+}
+
+export function formatRate(value: number): string {
+  return `${value.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} /сек`
+}

@@ -6,11 +6,18 @@ export interface SerializedPlayerState {
   gold: string
 }
 
+export interface SerializedCharacterStatistics {
+  monstersKilled: string
+  highestDamageDealt: string
+  highestDamageTaken: string
+  locationsCleared: number
+}
+
 export interface SerializedGameState {
   heroName: string
   classId: HeroClassId
   elapsedSeconds: number
-  kills: number
+  statistics: SerializedCharacterStatistics
   enemyHp: string
   player: SerializedPlayerState
 }

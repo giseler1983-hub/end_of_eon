@@ -1,4 +1,5 @@
-import type { StatKey } from '../systems/stats'
+import { Decimal } from '../math/decimal'
+import type { PrimaryStatId, StatModifier } from '../systems/stats/types'
 
 export type HeroClassId = string
 
@@ -6,7 +7,8 @@ export interface HeroClassDefinition {
   readonly id: HeroClassId
   readonly name: string
   readonly description: string
-  readonly startingStats: Readonly<Partial<Record<StatKey, number>>>
+  readonly startingAttributes: Readonly<Record<PrimaryStatId, number>>
+  readonly startingStatModifiers: readonly StatModifier[]
   readonly accentColor: string
   readonly iconName: string
 }
@@ -19,7 +21,15 @@ export const HERO_CLASSES: readonly HeroClassDefinition[] = [
     name: 'Воин',
     description:
       'Живучий боец в тяжёлой броне. Медлительный, но сокрушительный удар не оставляет шансов ближнему врагу.',
-    startingStats: { damage: 2 },
+    startingAttributes: {
+      strength: 15,
+      intelligence: 5,
+      endurance: 12,
+      dexterity: 8,
+      vitality: 14,
+      recovery: 8,
+    },
+    startingStatModifiers: [],
     accentColor: '#b91c1c',
     iconName: 'Sword',
   },
@@ -28,7 +38,15 @@ export const HERO_CLASSES: readonly HeroClassDefinition[] = [
     name: 'Чародейка',
     description:
       'Повелительница запретных тайн. Хрупкая плоть, но её заклинания испепеляют тьму издалека.',
-    startingStats: { damage: 5 },
+    startingAttributes: {
+      strength: 5,
+      intelligence: 16,
+      endurance: 9,
+      dexterity: 8,
+      vitality: 9,
+      recovery: 12,
+    },
+    startingStatModifiers: [],
     accentColor: '#7c3aed',
     iconName: 'Sparkles',
   },
@@ -37,7 +55,15 @@ export const HERO_CLASSES: readonly HeroClassDefinition[] = [
     name: 'Лучник',
     description:
       'Бдительный стрелок с окраинных лесов. Точные выстрелы и охотничья удача на стороне героя.',
-    startingStats: { damage: 3, critChance: 5 },
+    startingAttributes: {
+      strength: 8,
+      intelligence: 6,
+      endurance: 12,
+      dexterity: 15,
+      vitality: 10,
+      recovery: 10,
+    },
+    startingStatModifiers: [{ stat: 'critChance', kind: 'flat', value: new Decimal(5) }],
     accentColor: '#059669',
     iconName: 'Target',
   },

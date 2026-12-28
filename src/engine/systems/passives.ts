@@ -1,4 +1,4 @@
-import type { StatModifierTemplate } from './stats'
+import type { StatModifierTemplate } from './stats/types'
 
 export interface PassiveNodeTemplate {
   readonly id: string
