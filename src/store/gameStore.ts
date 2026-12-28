@@ -144,6 +144,14 @@ function getWorker(): Worker {
   created.addEventListener('message', (event: MessageEvent<EngineEvent>) => {
     handleEngineEvent(event.data)
   })
+  created.addEventListener('error', (event: ErrorEvent) => {
+    console.error('[game worker]', event.message, event.error)
+    useGameStore.setState({ engineError: event.message || 'Ошибка загрузки игрового воркера' })
+  })
+  created.addEventListener('messageerror', () => {
+    console.error('[game worker] messageerror')
+    useGameStore.setState({ engineError: 'Ошибка чтения сообщения игрового воркера' })
+  })
   worker = created
   return created
 }
@@ -180,6 +188,7 @@ function loadSlotInternal(slotId: string): void {
     activeSlotId: slotId,
     slots: sortSlotsByLastPlayed(nextIndex.slots),
     screen: 'game',
+    engineError: null,
   })
   const activeWorker = getWorker()
   activeWorker.postMessage({ type: 'load', save } satisfies EngineCommand)
@@ -208,6 +217,7 @@ export interface GameStore {
   screen: GameScreen
   snapshot: UiSnapshot | null
   status: EngineStatus
+  engineError: string | null
   slots: SaveSlotMeta[]
   activeSlotId: string | null
   init: () => void
@@ -227,6 +237,7 @@ export const useGameStore = create<GameStore>(() => ({
   screen: 'title',
   snapshot: null,
   status: 'paused',
+  engineError: null,
   slots: [],
   activeSlotId: null,
   init: () => {
@@ -264,6 +275,7 @@ export const useGameStore = create<GameStore>(() => ({
       activeSlotId: slotId,
       slots: sortSlotsByLastPlayed(nextIndex.slots),
       screen: 'game',
+      engineError: null,
     })
     getWorker().postMessage({
       type: 'newGame',
